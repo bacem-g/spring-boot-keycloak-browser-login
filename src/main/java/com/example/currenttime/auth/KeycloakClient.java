@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 
 import com.example.currenttime.config.KeycloakProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -20,6 +22,8 @@ import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class KeycloakClient {
+
+	private static final Logger log = LoggerFactory.getLogger(KeycloakClient.class);
 
 	private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {
 	};
@@ -55,9 +59,10 @@ public class KeycloakClient {
 					.POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
 					.build();
 		}
-			catch (RuntimeException ex) {
-				throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not create signup request", ex);
-			}
+		catch (RuntimeException ex) {
+			log.error("Could not serialize Keycloak signup request for username {}", request.username(), ex);
+			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not create signup request", ex);
+		}
 
 		HttpResponse<String> response = send(httpRequest);
 		if (response.statusCode() == 201) {
@@ -77,23 +82,48 @@ public class KeycloakClient {
 		form.put("username", request.username());
 		form.put("password", request.password());
 
-		HttpRequest httpRequest = HttpRequest.newBuilder(URI.create(properties.tokenUrl()))
-				.header("Content-Type", "application/x-www-form-urlencoded")
-				.POST(HttpRequest.BodyPublishers.ofString(formEncode(form)))
-				.build();
+		log.info("Attempting Keycloak login for username '{}' using client '{}'", request.username(), properties.clientId());
 
-		HttpResponse<String> response = send(httpRequest);
+		HttpRequest httpRequest;
+		try {
+			httpRequest = HttpRequest.newBuilder(URI.create(properties.tokenUrl()))
+					.header("Content-Type", "application/x-www-form-urlencoded")
+					.POST(HttpRequest.BodyPublishers.ofString(formEncode(form)))
+					.build();
+		}
+		catch (RuntimeException ex) {
+			log.error("Could not build Keycloak login request for username '{}' and client '{}'", request.username(), properties.clientId(), ex);
+			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not create login request", ex);
+		}
+
+		HttpResponse<String> response;
+		try {
+			response = send(httpRequest);
+			log.debug("Keycloak login response for username '{}': status={}, body={}", request.username(), response.statusCode(), response.body());
+		}
+		catch (ResponseStatusException ex) {
+			log.error("Keycloak login request failed for username '{}' and client '{}'", request.username(), properties.clientId(), ex);
+			throw ex;
+		}
+		catch (RuntimeException ex) {
+			log.error("Unexpected error during Keycloak login for username '{}' and client '{}'", request.username(), properties.clientId(), ex);
+			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected login error", ex);
+		}
+
 		if (response.statusCode() == 200) {
 			try {
 				return objectMapper.readValue(response.body(), MAP_TYPE);
 			}
-				catch (RuntimeException ex) {
-					throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not parse Keycloak token response", ex);
-				}
+			catch (RuntimeException ex) {
+				log.error("Could not parse Keycloak login token response for username '{}'. status={}, body={}", request.username(), response.statusCode(), response.body(), ex);
+				throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not parse Keycloak token response", ex);
+			}
 		}
 		if (response.statusCode() == 400 || response.statusCode() == 401) {
+			log.warn("Keycloak rejected login for username '{}'. status={}, body={}", request.username(), response.statusCode(), response.body());
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
 		}
+		log.error("Keycloak login failed for username '{}'. status={}, body={}", request.username(), response.statusCode(), response.body());
 		throw keycloakFailure("Could not login", response);
 	}
 
@@ -102,6 +132,9 @@ public class KeycloakClient {
 		form.put("grant_type", "client_credentials");
 		form.put("client_id", properties.admin().clientId());
 		form.put("client_secret", properties.admin().clientSecret());
+
+		log.info("client_id: {}", properties.admin().clientId());
+
 
 		HttpRequest request = HttpRequest.newBuilder(URI.create(properties.tokenUrl()))
 				.header("Content-Type", "application/x-www-form-urlencoded")
@@ -120,8 +153,10 @@ public class KeycloakClient {
 			}
 		}
 		catch (RuntimeException ex) {
+			log.error("Could not parse Keycloak admin token response. status={}, body={}", response.statusCode(), response.body(), ex);
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not parse Keycloak admin token response", ex);
 		}
+		log.error("Keycloak admin token response did not include access_token. status={}, body={}", response.statusCode(), response.body());
 		throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Keycloak admin token response did not include access_token");
 	}
 
@@ -130,10 +165,12 @@ public class KeycloakClient {
 			return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 		}
 		catch (IOException ex) {
+			log.error("Could not reach Keycloak at {}", request.uri(), ex);
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not reach Keycloak", ex);
 		}
 		catch (InterruptedException ex) {
 			Thread.currentThread().interrupt();
+			log.error("Keycloak request interrupted for {}", request.uri(), ex);
 			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Keycloak request interrupted", ex);
 		}
 	}
@@ -142,6 +179,7 @@ public class KeycloakClient {
 		String detail = response.body() == null || response.body().isBlank()
 				? message
 				: message + ": " + response.body();
+		log.error("{}: status={}, body={}", message, response.statusCode(), response.body());
 		return new ResponseStatusException(HttpStatus.BAD_GATEWAY, detail);
 	}
 

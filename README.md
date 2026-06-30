@@ -46,7 +46,7 @@ Signup:
 ```bash
 curl -i -X POST http://localhost:8080/api/auth/signup \
   -H 'Content-Type: application/json' \
-  -d '{"username":"demo","password":"Password123!"}'
+  -d '{"username":"user","password":"user", "firstName": "Dorra", "lastName": "Ghali", "email": "dorra.ghali@gmail.com"}'
 ```
 
 Login:
@@ -54,7 +54,7 @@ Login:
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"username":"demo","password":"Password123!"}' | jq -r .access_token)
+  -d '{"username":"user","password":"user"}' | jq -r .access_token)
 ```
 
 Call the secured API:
