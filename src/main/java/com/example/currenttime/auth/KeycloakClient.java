@@ -33,9 +33,13 @@ public class KeycloakClient {
 	private final HttpClient httpClient;
 
 	public KeycloakClient(KeycloakProperties properties, ObjectMapper objectMapper) {
+		this(properties, objectMapper, HttpClient.newHttpClient());
+	}
+
+	KeycloakClient(KeycloakProperties properties, ObjectMapper objectMapper, HttpClient httpClient) {
 		this.properties = properties;
 		this.objectMapper = objectMapper;
-		this.httpClient = HttpClient.newHttpClient();
+		this.httpClient = httpClient;
 	}
 
 	public void createUser(SignupRequest request) {
@@ -43,6 +47,8 @@ public class KeycloakClient {
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("username", request.username());
 		body.put("enabled", true);
+		body.put("emailVerified", true);
+		body.put("requiredActions", List.of());
 		body.put("email", blankToNull(request.email()));
 		body.put("firstName", blankToNull(request.firstName()));
 		body.put("lastName", blankToNull(request.lastName()));
@@ -132,8 +138,6 @@ public class KeycloakClient {
 		form.put("grant_type", "client_credentials");
 		form.put("client_id", properties.admin().clientId());
 		form.put("client_secret", properties.admin().clientSecret());
-
-		log.info("client_id: {}", properties.admin().clientId());
 
 
 		HttpRequest request = HttpRequest.newBuilder(URI.create(properties.tokenUrl()))

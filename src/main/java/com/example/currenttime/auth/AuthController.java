@@ -4,8 +4,6 @@ import java.net.URI;
 import java.util.Map;
 
 import jakarta.validation.Valid;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,8 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
 	private final KeycloakClient keycloakClient;
-	private static final Logger log = LoggerFactory.getLogger(KeycloakClient.class);
-
 
 	public AuthController(KeycloakClient keycloakClient) {
 		this.keycloakClient = keycloakClient;
@@ -34,8 +30,6 @@ public class AuthController {
 
 	@PostMapping("/login")
 	public Map<String, Object> login(@Valid @RequestBody LoginRequest request) {
-		var response = keycloakClient.login(request);
-		log.info("received token={}", response);
-		return response;
+		return keycloakClient.login(request);
 	}
 }
