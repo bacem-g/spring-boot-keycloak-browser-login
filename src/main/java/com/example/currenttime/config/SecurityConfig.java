@@ -2,6 +2,7 @@ package com.example.currenttime.config;
 
 import static org.springframework.security.config.Customizer.withDefaults;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,12 @@ public class SecurityConfig {
 	private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
 	private static final String CURRENT_TIME_VIEW_ROLE = "current-time.view.role";
+
+	private final KeycloakProperties keycloakProperties;
+
+	public SecurityConfig(KeycloakProperties keycloakProperties) {
+		this.keycloakProperties = keycloakProperties;
+	}
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -74,27 +81,50 @@ public class SecurityConfig {
 
 	private JwtAuthenticationConverter jwtAuthenticationConverter() {
 		JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-		converter.setJwtGrantedAuthoritiesConverter(new KeycloakRealmRoleConverter());
+		converter.setJwtGrantedAuthoritiesConverter(new KeycloakRoleConverter(keycloakProperties.clientId()));
 		return converter;
 	}
 
-	private static final class KeycloakRealmRoleConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
+	private static final class KeycloakRoleConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
+
+		private final String clientId;
+
+		private KeycloakRoleConverter(String clientId) {
+			this.clientId = clientId;
+		}
 
 		@Override
 		public Collection<GrantedAuthority> convert(Jwt jwt) {
-			Object realmAccess = jwt.getClaim("realm_access");
-			if (!(realmAccess instanceof Map<?, ?> realmAccessMap)) {
+			List<String> roleNames = new ArrayList<>();
+			roleNames.addAll(extractRoles(jwt.getClaim("realm_access")));
+			roleNames.addAll(extractClientRoles(jwt));
+
+			return roleNames.stream()
+					.distinct()
+					.map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+					.map(GrantedAuthority.class::cast)
+					.toList();
+		}
+
+		private Collection<String> extractClientRoles(Jwt jwt) {
+			Object resourceAccess = jwt.getClaim("resource_access");
+			if (!(resourceAccess instanceof Map<?, ?> resourceAccessMap)) {
 				return List.of();
 			}
-			Object roles = realmAccessMap.get("roles");
+			return extractRoles(resourceAccessMap.get(clientId));
+		}
+
+		private Collection<String> extractRoles(Object accessClaim) {
+			if (!(accessClaim instanceof Map<?, ?> accessMap)) {
+				return List.of();
+			}
+			Object roles = accessMap.get("roles");
 			if (!(roles instanceof Collection<?> roleNames)) {
 				return List.of();
 			}
 			return roleNames.stream()
 					.filter(String.class::isInstance)
 					.map(String.class::cast)
-					.map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-					.map(GrantedAuthority.class::cast)
 					.toList();
 		}
 	}

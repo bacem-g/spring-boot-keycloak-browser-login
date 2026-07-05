@@ -8,16 +8,15 @@
   "editUsernameAllowed": false,
   "bruteForceProtected": false,
   "roles": {
-    "realm": [
-      {
-        "name": "current-time.view.role",
-        "description": "Allows access to the current time resource"
-      }
-    ]
+    "client": {
+      "current-time-api": [
+        {
+          "name": "current-time.view.role",
+          "description": "Allows access to the current time resource"
+        }
+      ]
+    }
   },
-  "defaultRoles": [
-    "current-time.view.role"
-  ],
   "clients": [
     {
       "clientId": "current-time-api",
@@ -32,6 +31,40 @@
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": false,
       "authorizationServicesEnabled": false,
+      "defaultRoles": [
+        "current-time.view.role"
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "organization",
+        "offline_access",
+        "microprofile-jwt"
+      ],
+      "protocolMappers": [
+        {
+          "name": "client roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "resource_access.${client_id}.roles",
+            "jsonType.label": "String"
+          }
+        }
+      ],
       "redirectUris": [
         "*"
       ],
