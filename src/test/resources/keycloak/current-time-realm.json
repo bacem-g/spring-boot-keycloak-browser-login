@@ -7,6 +7,17 @@
   "resetPasswordAllowed": false,
   "editUsernameAllowed": false,
   "bruteForceProtected": false,
+  "roles": {
+    "realm": [
+      {
+        "name": "current-time.view.role",
+        "description": "Allows access to the current time resource"
+      }
+    ]
+  },
+  "defaultRoles": [
+    "current-time.view.role"
+  ],
   "clients": [
     {
       "clientId": "current-time-api",
