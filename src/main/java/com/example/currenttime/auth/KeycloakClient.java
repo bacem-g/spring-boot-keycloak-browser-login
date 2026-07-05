@@ -14,6 +14,7 @@ import java.util.Map;
 import com.example.currenttime.config.KeycloakProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -32,6 +33,7 @@ public class KeycloakClient {
 	private final ObjectMapper objectMapper;
 	private final HttpClient httpClient;
 
+	@Autowired
 	public KeycloakClient(KeycloakProperties properties, ObjectMapper objectMapper) {
 		this(properties, objectMapper, HttpClient.newHttpClient());
 	}
