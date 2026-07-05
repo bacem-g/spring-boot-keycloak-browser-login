@@ -105,14 +105,14 @@
       <a class="secondary" href="/signup.html">Signup</a>
     </div>
 
-    <form id="user-actions" class="actions hidden" action="/logout" method="post">
-      <button class="secondary" type="submit">Logout</button>
-    </form>
-
     <div id="result" class="result hidden">
       <span id="time" class="time"></span>
       <span id="zone" class="zone"></span>
     </div>
+
+    <form id="user-actions" class="actions hidden" action="/logout" method="post">
+      <button class="secondary" type="submit">Logout</button>
+    </form>
   </main>
 
   <script>
@@ -139,7 +139,7 @@
         }
 
         if (!response.ok) {
-          status.textContent = 'The current time could not be loaded.';
+          status.textContent = 'error:' + response;
           return;
         }
 
@@ -152,7 +152,7 @@
         userActions.classList.remove('hidden');
       }
       catch (error) {
-        status.textContent = 'The current time could not be loaded.';
+        status.textContent = 'error: ' + error;
       }
     }
 
