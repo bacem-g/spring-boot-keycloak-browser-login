@@ -22,7 +22,10 @@ Open `http://localhost:8081`, sign in with `admin` / `admin`, then create:
 2. Client for API login:
    - Client ID: `current-time-api`
    - Client authentication: `On`
+   - Standard flow: `On`
    - Direct access grants: `On`
+   - Valid redirect URIs: `http://localhost:8080/login/oauth2/code/keycloak`
+   - Web origins: `http://localhost:8080`
    - Copy its client secret into `KEYCLOAK_CLIENT_SECRET`
 3. Client for signup administration:
    - Client ID: `current-time-admin`

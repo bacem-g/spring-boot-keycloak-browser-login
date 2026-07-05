@@ -27,7 +27,7 @@
       "clientAuthenticatorType": "client-secret",
       "secret": "api-secret",
       "directAccessGrantsEnabled": true,
-      "standardFlowEnabled": false,
+      "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": false,
       "authorizationServicesEnabled": false,
@@ -66,10 +66,12 @@
         }
       ],
       "redirectUris": [
-        "*"
+        "http://localhost:8080/login/oauth2/code/keycloak",
+        "http://127.0.0.1:8080/login/oauth2/code/keycloak"
       ],
       "webOrigins": [
-        "*"
+        "http://localhost:8080",
+        "http://127.0.0.1:8080"
       ]
     },
     {
