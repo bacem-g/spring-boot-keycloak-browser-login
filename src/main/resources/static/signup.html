@@ -131,6 +131,11 @@
         return;
       }
 
+      if (response.status === 409) {
+        message.textContent = 'That username or email is already registered.';
+        return;
+      }
+
       const errorText = await response.text();
       message.textContent = errorText || 'Account could not be created.';
     });

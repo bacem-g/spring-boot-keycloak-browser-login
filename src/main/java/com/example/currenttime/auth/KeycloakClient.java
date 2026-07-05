@@ -77,6 +77,8 @@ public class KeycloakClient {
 			return;
 		}
 		if (response.statusCode() == 409) {
+			log.warn("Keycloak signup conflict for username '{}', email '{}'. status={}, body={}",
+					request.username(), request.email(), response.statusCode(), response.body());
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Username or email already exists in Keycloak");
 		}
 		throw keycloakFailure("Could not create user", response);

@@ -25,6 +25,7 @@ Open `http://localhost:8081`, sign in with `admin` / `admin`, then create:
    - Standard flow: `On`
    - Direct access grants: `On`
    - Valid redirect URIs: `http://localhost:8080/login/oauth2/code/keycloak`
+   - Valid post logout redirect URIs: `http://localhost:8080/ui`
    - Web origins: `http://localhost:8080`
    - Copy its client secret into `KEYCLOAK_CLIENT_SECRET`
 3. Client for signup administration:

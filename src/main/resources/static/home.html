@@ -105,6 +105,10 @@
       <a class="secondary" href="/signup.html">Signup</a>
     </div>
 
+    <form id="user-actions" class="actions hidden" action="/logout" method="post">
+      <button class="secondary" type="submit">Logout</button>
+    </form>
+
     <div id="result" class="result hidden">
       <span id="time" class="time"></span>
       <span id="zone" class="zone"></span>
@@ -115,6 +119,7 @@
     async function loadCurrentTime() {
       const status = document.getElementById('status');
       const guestActions = document.getElementById('guest-actions');
+      const userActions = document.getElementById('user-actions');
       const result = document.getElementById('result');
       const time = document.getElementById('time');
       const zone = document.getElementById('zone');
@@ -128,6 +133,7 @@
         if (response.status === 401 || response.status === 403) {
           status.textContent = 'Login with Keycloak to view the current time.';
           guestActions.classList.remove('hidden');
+          userActions.classList.add('hidden');
           result.classList.add('hidden');
           return;
         }
@@ -143,6 +149,7 @@
         zone.textContent = body.zone;
         result.classList.remove('hidden');
         guestActions.classList.add('hidden');
+        userActions.classList.remove('hidden');
       }
       catch (error) {
         status.textContent = 'The current time could not be loaded.';

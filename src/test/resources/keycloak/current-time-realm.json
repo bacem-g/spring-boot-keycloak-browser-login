@@ -69,6 +69,9 @@
         "http://localhost:8080/login/oauth2/code/keycloak",
         "http://127.0.0.1:8080/login/oauth2/code/keycloak"
       ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:8080/ui##http://127.0.0.1:8080/ui"
+      },
       "webOrigins": [
         "http://localhost:8080",
         "http://127.0.0.1:8080"
