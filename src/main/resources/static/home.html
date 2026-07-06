@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Current Time</title>
+  <title>Current User</title>
   <style>
     :root {
       color-scheme: light;
@@ -20,7 +20,7 @@
     }
 
     main {
-      width: min(680px, calc(100vw - 32px));
+      width: min(860px, calc(100vw - 32px));
       background: #ffffff;
       border: 1px solid #d8e0ec;
       border-radius: 8px;
@@ -76,18 +76,39 @@
       min-height: 74px;
     }
 
-    .time {
-      display: block;
-      font-size: 24px;
+    .summary {
+      display: grid;
+      gap: 8px;
+      margin: 0 0 18px;
+    }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: minmax(110px, 160px) minmax(0, 1fr);
+      gap: 12px;
+      align-items: baseline;
+    }
+
+    .label {
+      color: #5d6b82;
       font-weight: 700;
+    }
+
+    .value {
       color: #152033;
       overflow-wrap: anywhere;
     }
 
-    .zone {
-      display: block;
-      margin-top: 6px;
-      color: #5d6b82;
+    pre {
+      max-height: 360px;
+      overflow: auto;
+      margin: 0;
+      padding: 14px;
+      border-radius: 6px;
+      background: #152033;
+      color: #f8fafc;
+      font-size: 13px;
+      line-height: 1.45;
     }
 
     .hidden {
@@ -97,7 +118,7 @@
 </head>
 <body>
   <main>
-    <h1>Current Time</h1>
+    <h1>Current User</h1>
     <p id="status">Checking your session...</p>
 
     <div id="guest-actions" class="actions hidden">
@@ -106,8 +127,21 @@
     </div>
 
     <div id="result" class="result hidden">
-      <span id="time" class="time"></span>
-      <span id="zone" class="zone"></span>
+      <div class="summary">
+        <div class="summary-row">
+          <span class="label">Username</span>
+          <span id="username" class="value"></span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Email</span>
+          <span id="email" class="value"></span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Roles</span>
+          <span id="roles" class="value"></span>
+        </div>
+      </div>
+      <pre id="user-json"></pre>
     </div>
 
     <form id="user-actions" class="actions hidden" action="/logout" method="post">
@@ -116,22 +150,24 @@
   </main>
 
   <script>
-    async function loadCurrentTime() {
+    async function loadCurrentUser() {
       const status = document.getElementById('status');
       const guestActions = document.getElementById('guest-actions');
       const userActions = document.getElementById('user-actions');
       const result = document.getElementById('result');
-      const time = document.getElementById('time');
-      const zone = document.getElementById('zone');
+      const username = document.getElementById('username');
+      const email = document.getElementById('email');
+      const roles = document.getElementById('roles');
+      const userJson = document.getElementById('user-json');
 
       try {
-        const response = await fetch('/api/time/current', {
+        const response = await fetch('/api/users/current', {
           headers: { 'Accept': 'application/json' },
           credentials: 'same-origin'
         });
 
         if (response.status === 401 || response.status === 403) {
-          status.textContent = 'Login with Keycloak to view the current time.';
+          status.textContent = 'Login with Keycloak to view your user details.';
           guestActions.classList.remove('hidden');
           userActions.classList.add('hidden');
           result.classList.add('hidden');
@@ -145,8 +181,10 @@
 
         const body = await response.json();
         status.textContent = 'Authenticated with Keycloak.';
-        time.textContent = body.currentDateTime;
-        zone.textContent = body.zone;
+        username.textContent = body.details.preferredUsername || body.details.principalName || '';
+        email.textContent = body.details.email || '';
+        roles.textContent = body.roles.length ? body.roles.join(', ') : 'No roles returned';
+        userJson.textContent = JSON.stringify(body, null, 2);
         result.classList.remove('hidden');
         guestActions.classList.add('hidden');
         userActions.classList.remove('hidden');
@@ -156,7 +194,7 @@
       }
     }
 
-    loadCurrentTime();
+    loadCurrentUser();
   </script>
 </body>
 </html>

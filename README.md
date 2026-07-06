@@ -10,7 +10,7 @@ This project does not expose a username/password token login endpoint. The brows
 | --- | --- | --- | --- |
 | `GET` | `/ui` | Public | Shows the browser UI. |
 | `POST` | `/api/auth/signup` | Public | Creates a user in Keycloak. |
-| `GET` | `/api/time/current` | Browser session | Returns the current date and time. |
+| `GET` | `/api/users/current` | Browser session | Returns the authenticated user's details, claims, authorities, and roles. |
 
 ## Run Keycloak
 

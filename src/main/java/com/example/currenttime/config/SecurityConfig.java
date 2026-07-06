@@ -32,7 +32,7 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/ui", "/home.html", "/signup.html", "/login", "/error").permitAll()
 						.requestMatchers("/api/auth/signup").permitAll()
-						.requestMatchers("/api/time/current").authenticated()
+						.requestMatchers("/api/users/current").authenticated()
 						.anyRequest().authenticated())
 				.oauth2Login(oauth2 -> oauth2
 						.successHandler(loggingAuthenticationSuccessHandler()))

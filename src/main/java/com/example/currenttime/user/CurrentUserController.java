@@ -1,0 +1,127 @@
+package com.example.currenttime.user;
+
+import java.lang.reflect.Array;
+import java.net.URI;
+import java.net.URL;
+import java.time.temporal.TemporalAccessor;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/users")
+public class CurrentUserController {
+
+	@GetMapping("/current")
+	public CurrentUserResponse currentUser(Authentication authentication) {
+		Map<String, Object> details = new LinkedHashMap<>();
+		details.put("principalName", authentication.getName());
+		details.put("authenticated", authentication.isAuthenticated());
+		details.put("authenticationType", authentication.getClass().getName());
+
+		Map<String, Object> claims = Map.of();
+		Map<String, Object> userInfo = Map.of();
+		if (authentication.getPrincipal() instanceof OidcUser oidcUser) {
+			details.put("subject", oidcUser.getSubject());
+			details.put("name", oidcUser.getFullName());
+			details.put("givenName", oidcUser.getGivenName());
+			details.put("familyName", oidcUser.getFamilyName());
+			details.put("preferredUsername", oidcUser.getPreferredUsername());
+			details.put("email", oidcUser.getEmail());
+			claims = sanitizeMap(oidcUser.getClaims());
+			userInfo = oidcUser.getUserInfo() == null ? Map.of() : sanitizeMap(oidcUser.getUserInfo().getClaims());
+		}
+		else {
+			details.put("principal", String.valueOf(authentication.getPrincipal()));
+		}
+
+		List<String> authorities = authentication.getAuthorities().stream()
+				.map(GrantedAuthority::getAuthority)
+				.sorted()
+				.toList();
+
+		return new CurrentUserResponse(
+				sanitizeMap(details),
+				authorities,
+				extractRoles(authorities, claims),
+				claims,
+				userInfo);
+	}
+
+	private List<String> extractRoles(List<String> authorities, Map<String, Object> claims) {
+		Set<String> roles = new LinkedHashSet<>();
+		for (String authority : authorities) {
+			if (authority.startsWith("ROLE_")) {
+				roles.add(authority.substring("ROLE_".length()));
+			}
+			else if (authority.startsWith("SCOPE_")) {
+				roles.add(authority);
+			}
+		}
+
+		addClaimRoles(roles, claims.get("realm_access"));
+		addClaimRoles(roles, claims.get("resource_access"));
+		return roles.stream().sorted().toList();
+	}
+
+	@SuppressWarnings("unchecked")
+	private void addClaimRoles(Set<String> roles, Object value) {
+		if (value instanceof Map<?, ?> map) {
+			Object directRoles = map.get("roles");
+			if (directRoles instanceof Collection<?> collection) {
+				collection.forEach(role -> roles.add(String.valueOf(role)));
+			}
+			map.values().forEach(nested -> addClaimRoles(roles, nested));
+		}
+		else if (value instanceof Collection<?> collection) {
+			collection.forEach(role -> roles.add(String.valueOf(role)));
+		}
+	}
+
+	private Map<String, Object> sanitizeMap(Map<String, Object> source) {
+		Map<String, Object> result = new TreeMap<>();
+		source.forEach((key, value) -> result.put(key, sanitize(value)));
+		return result;
+	}
+
+	private Object sanitize(Object value) {
+		if (value == null || value instanceof String || value instanceof Number || value instanceof Boolean) {
+			return value;
+		}
+		if (value instanceof TemporalAccessor || value instanceof URI || value instanceof URL) {
+			return value.toString();
+		}
+		if (value instanceof Map<?, ?> map) {
+			Map<String, Object> result = new TreeMap<>();
+			map.forEach((key, nestedValue) -> result.put(String.valueOf(key), sanitize(nestedValue)));
+			return result;
+		}
+		if (value instanceof Collection<?> collection) {
+			return collection.stream()
+					.map(this::sanitize)
+					.sorted(Comparator.comparing(String::valueOf))
+					.toList();
+		}
+		if (value.getClass().isArray()) {
+			int length = Array.getLength(value);
+			List<Object> result = new java.util.ArrayList<>(length);
+			for (int i = 0; i < length; i++) {
+				result.add(sanitize(Array.get(value, i)));
+			}
+			return result;
+		}
+		return value.toString();
+	}
+}
