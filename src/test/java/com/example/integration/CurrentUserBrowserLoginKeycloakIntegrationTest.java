@@ -1,6 +1,7 @@
 package com.example.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -98,7 +99,12 @@ class CurrentUserBrowserLoginKeycloakIntegrationTest {
 		Map currentUserBody = jsonMapper.readValue(currentUserResponse.body(), Map.class);
 		assertNotNull(currentUserBody.get("details"));
 		assertNotNull(currentUserBody.get("authorities"));
+		List<?> authorities = (List<?>) currentUserBody.get("authorities");
+		assertTrue(authorities.contains("OIDC_USER"));
 		assertNotNull(currentUserBody.get("roles"));
+		List<?> roles = (List<?>) currentUserBody.get("roles");
+		assertFalse(roles.stream().map(String::valueOf).anyMatch(role -> role.startsWith("SCOPE_")));
+		assertNotNull(currentUserBody.get("scopes"));
 		assertNotNull(currentUserBody.get("claims"));
 
 		BrowserResponse logoutResponse = browser.postForm(BASE_URL + "/logout", Map.of());

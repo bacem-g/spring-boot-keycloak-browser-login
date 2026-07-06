@@ -55,6 +55,7 @@ class CurrentUserControllerSliceTest {
 				.andExpect(jsonPath("$.details.email").value("einstein@example.com"))
 				.andExpect(jsonPath("$.claims.preferred_username").value("einstein"))
 				.andExpect(jsonPath("$.authorities", containsInAnyOrder("ROLE_LOCAL", "SCOPE_openid")))
+				.andExpect(jsonPath("$.scopes", containsInAnyOrder("openid")))
 				.andExpect(jsonPath("$.roles", hasItem("LOCAL")))
 				.andExpect(jsonPath("$.roles", hasItem("reader")))
 				.andExpect(jsonPath("$.roles", hasItem("scientist")))

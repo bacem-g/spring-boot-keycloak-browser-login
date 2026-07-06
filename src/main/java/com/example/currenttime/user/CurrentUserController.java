@@ -55,9 +55,18 @@ public class CurrentUserController {
 		return new CurrentUserResponse(
 				sanitizeMap(details),
 				authorities,
+				extractScopes(authorities),
 				extractRoles(authorities, claims),
 				claims,
 				userInfo);
+	}
+
+	private List<String> extractScopes(List<String> authorities) {
+		return authorities.stream()
+				.filter(authority -> authority.startsWith("SCOPE_"))
+				.map(authority -> authority.substring("SCOPE_".length()))
+				.sorted()
+				.toList();
 	}
 
 	private List<String> extractRoles(List<String> authorities, Map<String, Object> claims) {
@@ -65,9 +74,6 @@ public class CurrentUserController {
 		for (String authority : authorities) {
 			if (authority.startsWith("ROLE_")) {
 				roles.add(authority.substring("ROLE_".length()));
-			}
-			else if (authority.startsWith("SCOPE_")) {
-				roles.add(authority);
 			}
 		}
 
