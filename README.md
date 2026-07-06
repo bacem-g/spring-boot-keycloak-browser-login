@@ -109,6 +109,12 @@ export KEYCLOAK_ADMIN_CLIENT_SECRET=<current-time-admin-secret>
 ./mvnw spring-boot:run
 ```
 
+The app includes Spring Boot DevTools for local development:
+
+- Java changes restart the backend automatically after your IDE compiles the changed classes.
+- Static UI changes under `src/main/resources/static` are served without restarting the app.
+- DevTools starts a LiveReload server; install/enable a LiveReload browser extension if you want the browser tab to refresh automatically after UI changes.
+
 Open:
 
 ```text

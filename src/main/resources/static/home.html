@@ -145,6 +145,7 @@
     </div>
 
     <form id="user-actions" class="actions hidden" action="/logout" method="post">
+      <a id="admin-console" class="primary hidden" href="http://localhost:8081/admin/master/console/" target="_blank" rel="noreferrer">Admin Console</a>
       <button class="secondary" type="submit">Logout</button>
     </form>
   </main>
@@ -155,6 +156,7 @@
       const guestActions = document.getElementById('guest-actions');
       const userActions = document.getElementById('user-actions');
       const result = document.getElementById('result');
+      const adminConsole = document.getElementById('admin-console');
       const username = document.getElementById('username');
       const email = document.getElementById('email');
       const roles = document.getElementById('roles');
@@ -170,6 +172,7 @@
           status.textContent = 'Login with Keycloak to view your user details.';
           guestActions.classList.remove('hidden');
           userActions.classList.add('hidden');
+          adminConsole.classList.add('hidden');
           result.classList.add('hidden');
           return;
         }
@@ -180,10 +183,12 @@
         }
 
         const body = await response.json();
+        const userRoles = Array.isArray(body.roles) ? body.roles : [];
         status.textContent = 'Authenticated with Keycloak.';
         username.textContent = body.details.preferredUsername || body.details.principalName || '';
         email.textContent = body.details.email || '';
-        roles.textContent = body.roles.length ? body.roles.join(', ') : 'No roles returned';
+        roles.textContent = userRoles.length ? userRoles.join(', ') : 'No roles returned';
+        adminConsole.classList.toggle('hidden', !userRoles.includes('app.admin'));
         const displayBody = { ...body };
         delete displayBody.authorities;
         delete displayBody.scopes;
