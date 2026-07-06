@@ -41,6 +41,11 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
 			<groupId>com.github.dasniko</groupId>
 			<artifactId>testcontainers-keycloak</artifactId>
 			<version>4.2.1</version>
@@ -67,6 +72,8 @@
 			<configuration>
 				<excludes>
 					<exclude>**/._*</exclude>
+					<exclude>**/._*.class</exclude>
+					<exclude>**/._*Test.class</exclude>
 				</excludes>
 			</configuration>
 		</plugin>
