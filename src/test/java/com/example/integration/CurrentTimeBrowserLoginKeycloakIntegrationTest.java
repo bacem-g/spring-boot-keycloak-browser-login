@@ -60,8 +60,8 @@ class CurrentTimeBrowserLoginKeycloakIntegrationTest {
 	static void keycloakProperties(DynamicPropertyRegistry registry) {
 		registry.add("app.keycloak.server-url", keycloak::getAuthServerUrl);
 		registry.add("app.keycloak.realm", () -> REALM);
-		registry.add("app.keycloak.client-id", () -> API_CLIENT_ID);
-		registry.add("app.keycloak.client-secret", () -> API_CLIENT_SECRET);
+		registry.add("spring.security.oauth2.client.registration.keycloak.client-id", () -> API_CLIENT_ID);
+		registry.add("spring.security.oauth2.client.registration.keycloak.client-secret", () -> API_CLIENT_SECRET);
 		registry.add("app.keycloak.admin.client-id", () -> ADMIN_CLIENT_ID);
 		registry.add("app.keycloak.admin.client-secret", () -> ADMIN_CLIENT_SECRET);
 	}
