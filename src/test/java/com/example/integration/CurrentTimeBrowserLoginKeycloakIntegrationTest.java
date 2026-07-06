@@ -16,10 +16,21 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.example.currenttime.CurrentTimeApiApplication;
+import com.example.currenttime.auth.AuthController;
+import com.example.currenttime.auth.KeycloakClient;
+import com.example.currenttime.config.KeycloakProperties;
+import com.example.currenttime.config.SecurityConfig;
+import com.example.currenttime.time.TimeController;
+import com.example.currenttime.ui.UiController;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -29,7 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Testcontainers
 @SpringBootTest(
-		classes = CurrentTimeApiApplication.class,
+		classes = CurrentTimeBrowserLoginKeycloakIntegrationTest.TestApplication.class,
 		webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 class CurrentTimeBrowserLoginKeycloakIntegrationTest {
 
@@ -205,5 +216,17 @@ class CurrentTimeBrowserLoginKeycloakIntegrationTest {
 	}
 
 	private record BrowserResponse(int statusCode, URI uri, String body) {
+	}
+
+	@SpringBootConfiguration
+	@EnableAutoConfiguration(exclude = JacksonAutoConfiguration.class)
+	@EnableConfigurationProperties(KeycloakProperties.class)
+	@Import({ AuthController.class, KeycloakClient.class, SecurityConfig.class, TimeController.class, UiController.class })
+	static class TestApplication {
+
+		@Bean
+		JsonMapper jsonMapper() {
+			return new JsonMapper();
+		}
 	}
 }
