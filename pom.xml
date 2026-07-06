@@ -9,9 +9,9 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.example</groupId>
-	<artifactId>spring-boot-keycloak-browser-login</artifactId>
+	<artifactId>spring-boot-keycloak-browser-login-ldap</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>spring-boot-keycloak-browser-login</name>
+	<name>spring-boot-keycloak-browser-login-ldap</name>
 	<description>Spring Boot browser session login with Keycloak</description>
 	<properties>
 		<java.version>25</java.version>

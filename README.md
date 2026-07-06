@@ -30,12 +30,19 @@ Open `http://localhost:8081`, sign in with `admin` / `admin`, then create:
    - Valid post logout redirect URIs: `http://localhost:8080/ui`
    - Web origins: `http://localhost:8080`
    - Copy its client secret into `KEYCLOAK_CLIENT_SECRET`
-3. Client for signup administration:
+3. Client for signup administration, needed only if you use `/api/auth/signup` to create Keycloak users:
    - Client ID: `current-time-admin`
    - Client authentication: `On`
    - Service accounts: `On`
    - Copy its client secret into `KEYCLOAK_ADMIN_CLIENT_SECRET`
    - In service account roles, assign realm-management role `manage-users`
+
+The browser login client is required even though no controller calls it directly. Spring Security reads it from
+`spring.security.oauth2.client.registration.keycloak.*` in `src/main/resources/application.properties`, using
+`KEYCLOAK_CLIENT_ID` and `KEYCLOAK_CLIENT_SECRET`.
+When the browser opens `/oauth2/authorization/keycloak`, Spring Security uses that client registration to build the
+authorization request, validate the callback at `/login/oauth2/code/keycloak`, and exchange the authorization code for
+tokens.
 
 ## Run the App
 
