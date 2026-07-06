@@ -84,65 +84,11 @@ public class KeycloakClient {
 		throw keycloakFailure("Could not create user", response);
 	}
 
-	public Map<String, Object> login(LoginRequest request) {
-		Map<String, String> form = new LinkedHashMap<>();
-		form.put("grant_type", "password");
-		form.put("client_id", properties.clientId());
-		addIfPresent(form, "client_secret", properties.clientSecret());
-		form.put("username", request.username());
-		form.put("password", request.password());
-
-		log.info("Attempting Keycloak login for username '{}' using client '{}'", request.username(), properties.clientId());
-
-		HttpRequest httpRequest;
-		try {
-			httpRequest = HttpRequest.newBuilder(URI.create(properties.tokenUrl()))
-					.header("Content-Type", "application/x-www-form-urlencoded")
-					.POST(HttpRequest.BodyPublishers.ofString(formEncode(form)))
-					.build();
-		}
-		catch (RuntimeException ex) {
-			log.error("Could not build Keycloak login request for username '{}' and client '{}'", request.username(), properties.clientId(), ex);
-			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not create login request", ex);
-		}
-
-		HttpResponse<String> response;
-		try {
-			response = send(httpRequest);
-			log.debug("Keycloak login response for username '{}': status={}, body={}", request.username(), response.statusCode(), response.body());
-		}
-		catch (ResponseStatusException ex) {
-			log.error("Keycloak login request failed for username '{}' and client '{}'", request.username(), properties.clientId(), ex);
-			throw ex;
-		}
-		catch (RuntimeException ex) {
-			log.error("Unexpected error during Keycloak login for username '{}' and client '{}'", request.username(), properties.clientId(), ex);
-			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected login error", ex);
-		}
-
-		if (response.statusCode() == 200) {
-			try {
-				return objectMapper.readValue(response.body(), MAP_TYPE);
-			}
-			catch (RuntimeException ex) {
-				log.error("Could not parse Keycloak login token response for username '{}'. status={}, body={}", request.username(), response.statusCode(), response.body(), ex);
-				throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not parse Keycloak token response", ex);
-			}
-		}
-		if (response.statusCode() == 400 || response.statusCode() == 401) {
-			log.warn("Keycloak rejected login for username '{}'. status={}, body={}", request.username(), response.statusCode(), response.body());
-			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
-		}
-		log.error("Keycloak login failed for username '{}'. status={}, body={}", request.username(), response.statusCode(), response.body());
-		throw keycloakFailure("Could not login", response);
-	}
-
 	private String getAdminAccessToken() {
 		Map<String, String> form = new LinkedHashMap<>();
 		form.put("grant_type", "client_credentials");
 		form.put("client_id", properties.admin().clientId());
 		form.put("client_secret", properties.admin().clientSecret());
-
 
 		HttpRequest request = HttpRequest.newBuilder(URI.create(properties.tokenUrl()))
 				.header("Content-Type", "application/x-www-form-urlencoded")
@@ -189,12 +135,6 @@ public class KeycloakClient {
 				: message + ": " + response.body();
 		log.error("{}: status={}, body={}", message, response.statusCode(), response.body());
 		return new ResponseStatusException(HttpStatus.BAD_GATEWAY, detail);
-	}
-
-	private static void addIfPresent(Map<String, String> form, String key, String value) {
-		if (value != null && !value.isBlank()) {
-			form.put(key, value);
-		}
 	}
 
 	private static String formEncode(Map<String, String> form) {

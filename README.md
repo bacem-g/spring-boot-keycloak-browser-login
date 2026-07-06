@@ -1,14 +1,16 @@
-# Current Time API
+# Spring Boot Keycloak Browser Login
 
-Spring Boot 4.1.0 and Java 25 REST API secured with Keycloak.
+Spring Boot 4.1.0 and Java 25 example that uses Keycloak browser login with a server-side Spring Security session.
+
+This project does not expose a username/password token login endpoint. The browser signs in through Keycloak, then calls the API with the Spring Boot session cookie.
 
 ## Endpoints
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
+| `GET` | `/ui` | Public | Shows the browser UI. |
 | `POST` | `/api/auth/signup` | Public | Creates a user in Keycloak. |
-| `POST` | `/api/auth/login` | Public | Returns a Keycloak token for username/password login. |
-| `GET` | `/api/time/current` | Bearer token | Returns the current date and time. |
+| `GET` | `/api/time/current` | Browser session | Returns the current date and time. |
 
 ## Run Keycloak
 
@@ -19,11 +21,11 @@ docker compose up -d
 Open `http://localhost:8081`, sign in with `admin` / `admin`, then create:
 
 1. Realm: `current-time`
-2. Client for API login:
+2. Client for browser login:
    - Client ID: `current-time-api`
    - Client authentication: `On`
    - Standard flow: `On`
-   - Direct access grants: `On`
+   - Direct access grants: `Off`
    - Valid redirect URIs: `http://localhost:8080/login/oauth2/code/keycloak`
    - Valid post logout redirect URIs: `http://localhost:8080/ui`
    - Web origins: `http://localhost:8080`
@@ -35,7 +37,7 @@ Open `http://localhost:8081`, sign in with `admin` / `admin`, then create:
    - Copy its client secret into `KEYCLOAK_ADMIN_CLIENT_SECRET`
    - In service account roles, assign realm-management role `manage-users`
 
-## Run the API
+## Run the App
 
 ```bash
 export KEYCLOAK_CLIENT_SECRET=<current-time-api-secret>
@@ -43,26 +45,17 @@ export KEYCLOAK_ADMIN_CLIENT_SECRET=<current-time-admin-secret>
 ./mvnw spring-boot:run
 ```
 
-## Try It
+Open:
 
-Signup:
-
-```bash
-curl -i -X POST http://localhost:8080/api/auth/signup \
-  -H 'Content-Type: application/json' \
-  -d '{"username":"user","password":"user", "firstName": "Dorra", "lastName": "Ghali", "email": "dorra.ghali@gmail.com"}'
+```text
+http://localhost:8080/ui
 ```
 
-Login:
+## Login Flow
 
-```bash
-TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
-  -H 'Content-Type: application/json' \
-  -d '{"username":"user","password":"user"}' | jq -r .access_token)
-```
-
-Call the secured API:
-
-```bash
-curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/time/current
-```
+1. The Login button opens `/oauth2/authorization/keycloak` on the Spring Boot app.
+2. Spring Security redirects the browser to Keycloak on `http://localhost:8081`.
+3. Keycloak authenticates the user and redirects back to `/login/oauth2/code/keycloak`.
+4. Spring Security exchanges the authorization code for tokens server-side.
+5. Spring Security stores the authenticated user in the server session.
+6. Later browser API calls use the `JSESSIONID` cookie, not an `Authorization: Bearer` header.

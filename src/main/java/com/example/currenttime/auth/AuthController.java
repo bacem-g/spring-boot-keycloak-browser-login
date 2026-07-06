@@ -1,7 +1,6 @@
 package com.example.currenttime.auth;
 
 import java.net.URI;
-import java.util.Map;
 
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -26,10 +25,5 @@ public class AuthController {
 		return ResponseEntity
 				.created(URI.create("/api/auth/signup"))
 				.body(new SignupResponse("User created"));
-	}
-
-	@PostMapping("/login")
-	public Map<String, Object> login(@Valid @RequestBody LoginRequest request) {
-		return keycloakClient.login(request);
 	}
 }

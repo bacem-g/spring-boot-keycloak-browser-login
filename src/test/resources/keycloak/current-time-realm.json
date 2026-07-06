@@ -26,7 +26,7 @@
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
       "secret": "api-secret",
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": false,
