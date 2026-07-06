@@ -44,6 +44,38 @@ When the browser opens `/oauth2/authorization/keycloak`, Spring Security uses th
 authorization request, validate the callback at `/login/oauth2/code/keycloak`, and exchange the authorization code for
 tokens.
 
+## LDAP User Federation
+
+In the `current-time` realm, open **User federation**, add an **LDAP** provider, and use this public test LDAP server:
+
+| Setting | Value |
+| --- | --- |
+| Vendor | `Other` |
+| Connection URL | `ldap://ldap.forumsys.com:389` |
+| Bind type / Authentication type | `simple` |
+| Bind DN | `cn=read-only-admin,dc=example,dc=com` |
+| Bind credential | `password` |
+| Users DN | `dc=example,dc=com` |
+| Username LDAP attribute | `uid` |
+| RDN LDAP attribute | `uid` |
+| UUID LDAP attribute | `entryUUID` |
+| User Object Classes | `inetOrgPerson, organizationalPerson` |
+| Search Scope | `Subtree` |
+| Import Users | `ON` |
+| Edit Mode | `READ_ONLY` |
+
+Example test users:
+
+| Username | Password |
+| --- | --- |
+| `einstein` | `password` |
+| `newton` | `password` |
+| `tesla` | `password` |
+| `gauss` | `password` |
+| `euler` | `password` |
+| `riemann` | `password` |
+| `euclid` | `password` |
+
 ## Run the App
 
 ```bash

@@ -1,5 +1,7 @@
 package com.example.currenttime.config;
 
+import java.util.TreeMap;
+
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,9 +12,12 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 
 @Configuration
@@ -30,7 +35,7 @@ public class SecurityConfig {
 						.requestMatchers("/api/time/current").authenticated()
 						.anyRequest().authenticated())
 				.oauth2Login(oauth2 -> oauth2
-						.defaultSuccessUrl("/ui", true))
+						.successHandler(loggingAuthenticationSuccessHandler()))
 				.logout(logout -> logout
 						.logoutUrl("/logout")
 						.logoutSuccessHandler(oidcLogoutSuccessHandler(clientRegistrations)))
@@ -38,6 +43,29 @@ public class SecurityConfig {
 						.authenticationEntryPoint(loggingAuthenticationEntryPoint())
 						.accessDeniedHandler(loggingAccessDeniedHandler()))
 				.build();
+	}
+
+	private AuthenticationSuccessHandler loggingAuthenticationSuccessHandler() {
+		SavedRequestAwareAuthenticationSuccessHandler delegate = new SavedRequestAwareAuthenticationSuccessHandler();
+		delegate.setDefaultTargetUrl("/ui");
+		delegate.setAlwaysUseDefaultTargetUrl(true);
+
+		return (request, response, authentication) -> {
+			log.info("OAuth2 login succeeded for principal='{}', authorities={}",
+					authentication.getName(), authentication.getAuthorities());
+
+			if (authentication.getPrincipal() instanceof OidcUser oidcUser) {
+				log.info("OIDC ID token claims from Keycloak: {}", new TreeMap<>(oidcUser.getIdToken().getClaims()));
+				if (oidcUser.getUserInfo() != null) {
+					log.info("OIDC UserInfo claims from Keycloak: {}", new TreeMap<>(oidcUser.getUserInfo().getClaims()));
+				}
+			}
+			else {
+				log.info("OAuth2 principal details from Keycloak: {}", authentication.getPrincipal());
+			}
+
+			delegate.onAuthenticationSuccess(request, response, authentication);
+		};
 	}
 
 	private LogoutSuccessHandler oidcLogoutSuccessHandler(ClientRegistrationRepository clientRegistrations) {
