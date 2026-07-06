@@ -60,45 +60,59 @@
 	</dependencies>
 
 	<build>
-	<plugins>
-		<plugin>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-maven-plugin</artifactId>
-		</plugin>
-		<plugin>
-			<groupId>org.apache.maven.plugins</groupId>
-			<artifactId>maven-surefire-plugin</artifactId>
-			<version>3.5.6</version>
-			<configuration>
-				<excludes>
-					<exclude>**/._*</exclude>
-					<exclude>**/._*.class</exclude>
-					<exclude>**/._*Test.class</exclude>
-				</excludes>
-			</configuration>
-		</plugin>
-		<plugin>
-			<groupId>org.apache.maven.plugins</groupId>
-			<artifactId>maven-antrun-plugin</artifactId>
-			<version>3.1.0</version>
-			<executions>
-				<execution>
-					<id>delete-appledouble-files</id>
-					<phase>process-test-classes</phase>
-					<configuration>
-						<target>
-							<delete>
-								<fileset dir="${project.build.directory}" includes="**/._*" />
-							</delete>
-						</target>
-					</configuration>
-					<goals>
-						<goal>run</goal>
-					</goals>
-				</execution>
-			</executions>
-		</plugin>
-	</plugins>
-</build>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.5.6</version>
+				<configuration>
+					<excludes>
+						<exclude>**/._*</exclude>
+						<exclude>**/._*.class</exclude>
+						<exclude>**/._*Test.class</exclude>
+					</excludes>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-antrun-plugin</artifactId>
+				<version>3.1.0</version>
+				<executions>
+					<execution>
+						<id>delete-appledouble-main-files</id>
+						<phase>process-classes</phase>
+						<configuration>
+							<target>
+								<delete>
+									<fileset dir="${project.build.directory}" includes="**/._*" defaultexcludes="no" />
+								</delete>
+							</target>
+						</configuration>
+						<goals>
+							<goal>run</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>delete-appledouble-test-files</id>
+						<phase>process-test-classes</phase>
+						<configuration>
+							<target>
+								<delete>
+									<fileset dir="${project.build.directory}" includes="**/._*" defaultexcludes="no" />
+								</delete>
+							</target>
+						</configuration>
+						<goals>
+							<goal>run</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
 
 </project>
