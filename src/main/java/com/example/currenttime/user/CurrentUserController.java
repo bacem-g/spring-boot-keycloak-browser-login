@@ -16,6 +16,7 @@ import java.util.TreeMap;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,14 +35,13 @@ public class CurrentUserController {
 		Map<String, Object> claims = Map.of();
 		Map<String, Object> userInfo = Map.of();
 		if (authentication.getPrincipal() instanceof OidcUser oidcUser) {
-			details.put("subject", oidcUser.getSubject());
-			details.put("name", oidcUser.getFullName());
-			details.put("givenName", oidcUser.getGivenName());
-			details.put("familyName", oidcUser.getFamilyName());
-			details.put("preferredUsername", oidcUser.getPreferredUsername());
-			details.put("email", oidcUser.getEmail());
 			claims = sanitizeMap(oidcUser.getClaims());
 			userInfo = oidcUser.getUserInfo() == null ? Map.of() : sanitizeMap(oidcUser.getUserInfo().getClaims());
+			addUserAttributes(details, oidcUser.getClaims());
+		}
+		else if (authentication.getPrincipal() instanceof OAuth2User oauth2User) {
+			userInfo = sanitizeMap(oauth2User.getAttributes());
+			addUserAttributes(details, oauth2User.getAttributes());
 		}
 		else {
 			details.put("principal", String.valueOf(authentication.getPrincipal()));
@@ -59,6 +59,22 @@ public class CurrentUserController {
 				extractRoles(authorities, claims),
 				claims,
 				userInfo);
+	}
+
+	private void addUserAttributes(Map<String, Object> details, Map<String, Object> attributes) {
+		putIfPresent(details, "subject", attributes.get("sub"));
+		putIfPresent(details, "name", attributes.get("name"));
+		putIfPresent(details, "givenName", attributes.get("given_name"));
+		putIfPresent(details, "familyName", attributes.get("family_name"));
+		putIfPresent(details, "preferredUsername", attributes.get("preferred_username"));
+		putIfPresent(details, "email", attributes.get("email"));
+		putIfPresent(details, "emailVerified", attributes.get("email_verified"));
+	}
+
+	private void putIfPresent(Map<String, Object> target, String key, Object value) {
+		if (value != null) {
+			target.put(key, value);
+		}
 	}
 
 	private List<String> extractScopes(List<String> authorities) {

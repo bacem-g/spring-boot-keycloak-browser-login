@@ -29,6 +29,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -63,6 +64,21 @@ class CurrentUserControllerSliceTest {
 	}
 
 	@Test
+	void currentUserReturnsOAuth2UserAttributesFromKeycloakUserInfo() throws Exception {
+		mockMvc.perform(get("/api/users/current")
+						.principal(oauth2Authentication()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.details.subject").value("ldap-user-id"))
+				.andExpect(jsonPath("$.details.preferredUsername").value("einstein"))
+				.andExpect(jsonPath("$.details.email").value("einstein@ldap.forumsys.com"))
+				.andExpect(jsonPath("$.userInfo.preferred_username").value("einstein"))
+				.andExpect(jsonPath("$.authorities", containsInAnyOrder(
+						"OAUTH2_USER", "SCOPE_email", "SCOPE_openid", "SCOPE_profile")))
+				.andExpect(jsonPath("$.scopes", containsInAnyOrder("email", "openid", "profile")))
+				.andExpect(jsonPath("$.roles").isEmpty());
+	}
+
+	@Test
 	void currentUserReturnsMethodNotAllowedForPost() throws Exception {
 		mockMvc.perform(post("/api/users/current"))
 				.andExpect(status().isMethodNotAllowed());
@@ -86,6 +102,26 @@ class CurrentUserControllerSliceTest {
 		DefaultOidcUser user = new DefaultOidcUser(List.of(
 				new SimpleGrantedAuthority("ROLE_LOCAL"),
 				new SimpleGrantedAuthority("SCOPE_openid")), idToken);
+		TestingAuthenticationToken authentication = new TestingAuthenticationToken(user, null, user.getAuthorities());
+		authentication.setAuthenticated(true);
+		return authentication;
+	}
+
+	private Authentication oauth2Authentication() {
+		Map<String, Object> attributes = Map.of(
+				"sub", "ldap-user-id",
+				"preferred_username", "einstein",
+				"email", "einstein@ldap.forumsys.com",
+				"email_verified", false,
+				"name", "Albert Einstein Einstein",
+				"given_name", "Albert Einstein",
+				"family_name", "Einstein");
+
+		DefaultOAuth2User user = new DefaultOAuth2User(List.of(
+				new SimpleGrantedAuthority("OAUTH2_USER"),
+				new SimpleGrantedAuthority("SCOPE_email"),
+				new SimpleGrantedAuthority("SCOPE_openid"),
+				new SimpleGrantedAuthority("SCOPE_profile")), attributes, "sub");
 		TestingAuthenticationToken authentication = new TestingAuthenticationToken(user, null, user.getAuthorities());
 		authentication.setAuthenticated(true);
 		return authentication;
