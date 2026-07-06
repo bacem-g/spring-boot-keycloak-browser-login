@@ -1,0 +1,52 @@
+dn: ou=people,dc=current-time,dc=local
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=current-time,dc=local
+objectClass: organizationalUnit
+ou: groups
+
+dn: uid=einstein,ou=people,dc=current-time,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: Albert Einstein
+sn: Einstein
+givenName: Albert
+uid: einstein
+mail: einstein@current-time.local
+userPassword: password
+
+dn: uid=newton,ou=people,dc=current-time,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: Isaac Newton
+sn: Newton
+givenName: Isaac
+uid: newton
+mail: newton@current-time.local
+userPassword: password
+
+dn: uid=tesla,ou=people,dc=current-time,dc=local
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: Nikola Tesla
+sn: Tesla
+givenName: Nikola
+uid: tesla
+mail: tesla@current-time.local
+userPassword: password
+
+dn: cn=scientists,ou=groups,dc=current-time,dc=local
+objectClass: groupOfNames
+cn: scientists
+member: uid=einstein,ou=people,dc=current-time,dc=local
+member: uid=newton,ou=people,dc=current-time,dc=local
+member: uid=tesla,ou=people,dc=current-time,dc=local
+
+dn: cn=admins,ou=groups,dc=current-time,dc=local
+objectClass: groupOfNames
+cn: admins
+member: uid=einstein,ou=people,dc=current-time,dc=local

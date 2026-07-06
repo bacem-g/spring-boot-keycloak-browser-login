@@ -72,7 +72,13 @@ public class SecurityConfig {
 		OidcClientInitiatedLogoutSuccessHandler handler =
 				new OidcClientInitiatedLogoutSuccessHandler(clientRegistrations);
 		handler.setPostLogoutRedirectUri("{baseUrl}/ui");
-		return handler;
+		return (request, response, authentication) -> {
+			if (authentication != null && authentication.getPrincipal() instanceof OidcUser) {
+				handler.onLogoutSuccess(request, response, authentication);
+				return;
+			}
+			response.sendRedirect(request.getContextPath() + "/ui");
+		};
 	}
 
 	private AuthenticationEntryPoint loggingAuthenticationEntryPoint() {

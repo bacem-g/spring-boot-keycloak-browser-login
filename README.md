@@ -12,11 +12,18 @@ This project does not expose a username/password token login endpoint. The brows
 | `POST` | `/api/auth/signup` | Public | Creates a user in Keycloak. |
 | `GET` | `/api/users/current` | Browser session | Returns the authenticated user's details, claims, authorities, and roles. |
 
-## Run Keycloak
+## Run Keycloak And LDAP
 
 ```bash
 docker compose up -d
 ```
+
+This starts:
+
+| Service | URL / port | Credentials |
+| --- | --- | --- |
+| Keycloak | `http://localhost:8081` | `admin` / `admin` |
+| LDAP | `ldap://localhost:389` from your host, `ldap://ldap:389` from Keycloak | bind as `cn=admin,dc=current-time,dc=local` / `admin` |
 
 Open `http://localhost:8081`, sign in with `admin` / `admin`, then create:
 
@@ -46,35 +53,53 @@ tokens.
 
 ## LDAP User Federation
 
-In the `current-time` realm, open **User federation**, add an **LDAP** provider, and use this public test LDAP server:
+In the `current-time` realm, open **User federation**, add an **LDAP** provider, and use the local Docker LDAP server.
+
+Use `ldap://ldap:389` because Keycloak runs inside Docker Compose and reaches LDAP by service name.
 
 | Setting | Value |
 | --- | --- |
 | Vendor | `Other` |
-| Connection URL | `ldap://ldap.forumsys.com:389` |
+| Connection URL | `ldap://ldap:389` |
 | Bind type / Authentication type | `simple` |
-| Bind DN | `cn=read-only-admin,dc=example,dc=com` |
-| Bind credential | `password` |
-| Users DN | `dc=example,dc=com` |
+| Bind DN | `cn=admin,dc=current-time,dc=local` |
+| Bind credential | `admin` |
+| Users DN | `ou=people,dc=current-time,dc=local` |
 | Username LDAP attribute | `uid` |
 | RDN LDAP attribute | `uid` |
 | UUID LDAP attribute | `entryUUID` |
-| User Object Classes | `inetOrgPerson, organizationalPerson` |
+| User Object Classes | `inetOrgPerson, organizationalPerson, person` |
 | Search Scope | `Subtree` |
 | Import Users | `ON` |
 | Edit Mode | `READ_ONLY` |
 
-Example test users:
+After saving the provider, use **Action** -> **Sync all users**. Then search for one of these users in Keycloak:
 
 | Username | Password |
 | --- | --- |
 | `einstein` | `password` |
 | `newton` | `password` |
 | `tesla` | `password` |
-| `gauss` | `password` |
-| `euler` | `password` |
-| `riemann` | `password` |
-| `euclid` | `password` |
+
+The LDAP seed also creates these groups:
+
+| Group | Members |
+| --- | --- |
+| `scientists` | `einstein`, `newton`, `tesla` |
+| `admins` | `einstein` |
+
+To import LDAP groups too, add an LDAP mapper under the same provider:
+
+| Mapper Setting | Value |
+| --- | --- |
+| Mapper type | `group-ldap-mapper` |
+| LDAP Groups DN | `ou=groups,dc=current-time,dc=local` |
+| Group Name LDAP Attribute | `cn` |
+| Group Object Classes | `groupOfNames` |
+| Membership LDAP Attribute | `member` |
+| Membership Attribute Type | `DN` |
+| User Roles Retrieve Strategy | `LOAD_GROUPS_BY_MEMBER_ATTRIBUTE` |
+| Mode | `READ_ONLY` |
 
 ## Run the App
 

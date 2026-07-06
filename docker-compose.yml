@@ -1,4 +1,21 @@
 services:
+  ldap:
+    image: osixia/openldap:1.5.0
+    container_name: current-time-ldap
+    environment:
+      LDAP_ORGANISATION: Current Time
+      LDAP_DOMAIN: current-time.local
+      LDAP_ADMIN_PASSWORD: admin
+      LDAP_CONFIG_PASSWORD: config
+      LDAP_TLS: "false"
+    ports:
+      - "389:389"
+    volumes:
+      - ldap_data:/var/lib/ldap
+      - ldap_config:/etc/ldap/slapd.d
+      - ./docker/ldap/bootstrap:/container/service/slapd/assets/config/bootstrap/ldif/custom:ro
+    command: --copy-service
+
   keycloak:
     image: quay.io/keycloak/keycloak:latest
     command: start-dev
@@ -11,4 +28,6 @@ services:
       - keycloak_data:/opt/keycloak/data
 
 volumes:
+  ldap_data:
+  ldap_config:
   keycloak_data:

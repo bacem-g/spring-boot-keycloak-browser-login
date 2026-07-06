@@ -184,7 +184,10 @@
         username.textContent = body.details.preferredUsername || body.details.principalName || '';
         email.textContent = body.details.email || '';
         roles.textContent = body.roles.length ? body.roles.join(', ') : 'No roles returned';
-        userJson.textContent = JSON.stringify(body, null, 2);
+        const displayBody = { ...body };
+        delete displayBody.authorities;
+        delete displayBody.scopes;
+        userJson.textContent = JSON.stringify(displayBody, null, 2);
         result.classList.remove('hidden');
         guestActions.classList.add('hidden');
         userActions.classList.remove('hidden');
