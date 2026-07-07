@@ -20,8 +20,8 @@ import com.example.currenttime.auth.AuthController;
 import com.example.currenttime.auth.KeycloakClient;
 import com.example.currenttime.config.KeycloakProperties;
 import com.example.currenttime.config.SecurityConfig;
-import com.example.currenttime.time.TimeController;
 import com.example.currenttime.ui.UiController;
+import com.example.currenttime.user.CurrentUserController;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringBootConfiguration;
@@ -40,9 +40,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Testcontainers
 @SpringBootTest(
-		classes = CurrentTimeBrowserLoginKeycloakIntegrationTest.TestApplication.class,
+		classes = CurrentUserBrowserLoginKeycloakIntegrationTest.TestApplication.class,
 		webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
-class CurrentTimeBrowserLoginKeycloakIntegrationTest {
+class CurrentUserBrowserLoginKeycloakIntegrationTest {
 
 	private static final String REALM = "current-time";
 	private static final String API_CLIENT_ID = "current-time-api";
@@ -69,7 +69,7 @@ class CurrentTimeBrowserLoginKeycloakIntegrationTest {
 	private final JsonMapper jsonMapper = new JsonMapper();
 
 	@Test
-	void signupThenBrowserLoginThenCallCurrentTimeThenLogout() throws Exception {
+	void signupThenBrowserLoginThenCallCurrentUserThenLogout() throws Exception {
 		TestBrowser browser = new TestBrowser();
 
 		String username = "browser-user";
@@ -93,17 +93,19 @@ class CurrentTimeBrowserLoginKeycloakIntegrationTest {
 		assertEquals(HttpStatus.OK.value(), loginResponse.statusCode());
 		assertEquals(BASE_URL + "/ui", loginResponse.uri().toString());
 
-		BrowserResponse currentTimeResponse = browser.get(BASE_URL + "/api/time/current");
-		assertEquals(HttpStatus.OK.value(), currentTimeResponse.statusCode());
-		Map currentTimeBody = jsonMapper.readValue(currentTimeResponse.body(), Map.class);
-		assertNotNull(currentTimeBody.get("currentDateTime"));
-		assertNotNull(currentTimeBody.get("zone"));
+		BrowserResponse currentUserResponse = browser.get(BASE_URL + "/api/users/current");
+		assertEquals(HttpStatus.OK.value(), currentUserResponse.statusCode());
+		Map currentUserBody = jsonMapper.readValue(currentUserResponse.body(), Map.class);
+		assertNotNull(currentUserBody.get("details"));
+		assertNotNull(currentUserBody.get("authorities"));
+		assertNotNull(currentUserBody.get("roles"));
+		assertNotNull(currentUserBody.get("claims"));
 
 		BrowserResponse logoutResponse = browser.postForm(BASE_URL + "/logout", Map.of());
 		assertEquals(HttpStatus.OK.value(), logoutResponse.statusCode());
 		assertEquals(BASE_URL + "/ui", logoutResponse.uri().toString());
 
-		BrowserResponse afterLogoutResponse = browser.get(BASE_URL + "/api/time/current");
+		BrowserResponse afterLogoutResponse = browser.get(BASE_URL + "/api/users/current");
 		assertEquals(HttpStatus.UNAUTHORIZED.value(), afterLogoutResponse.statusCode());
 	}
 
@@ -221,7 +223,7 @@ class CurrentTimeBrowserLoginKeycloakIntegrationTest {
 	@SpringBootConfiguration
 	@EnableAutoConfiguration(exclude = JacksonAutoConfiguration.class)
 	@EnableConfigurationProperties(KeycloakProperties.class)
-	@Import({ AuthController.class, KeycloakClient.class, SecurityConfig.class, TimeController.class, UiController.class })
+	@Import({ AuthController.class, KeycloakClient.class, SecurityConfig.class, CurrentUserController.class, UiController.class })
 	static class TestApplication {
 
 		@Bean
