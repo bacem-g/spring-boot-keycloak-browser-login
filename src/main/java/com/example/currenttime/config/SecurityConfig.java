@@ -44,7 +44,7 @@ public class SecurityConfig {
 		return http
 				.csrf(AbstractHttpConfigurer::disable)
 				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/ui", "/home.html", "/signup.html", "/login", "/error").permitAll()
+						.requestMatchers("/ui", "/home.html", "/signup.html", "/login", "/error", "/forbidden.html").permitAll()
 						.requestMatchers("/api/auth/signup").permitAll()
 						.requestMatchers("/admin.html").access((authentication, context) ->
 								new AuthorizationDecision(hasAdminRole(authentication.get(), authorizedClientService.getIfAvailable())))
@@ -172,7 +172,19 @@ public class SecurityConfig {
 					authentication == null ? "anonymous" : authentication.getName(),
 					authentication == null ? java.util.List.of() : authentication.getAuthorities(),
 					exception.getMessage());
+
+			if (acceptsHtml(request)) {
+				response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+				request.getRequestDispatcher("/forbidden.html").forward(request, response);
+				return;
+			}
+
 			response.sendError(HttpServletResponse.SC_FORBIDDEN, "Forbidden");
 		};
+	}
+
+	private boolean acceptsHtml(jakarta.servlet.http.HttpServletRequest request) {
+		String acceptHeader = request.getHeader("Accept");
+		return acceptHeader != null && acceptHeader.contains("text/html");
 	}
 }
