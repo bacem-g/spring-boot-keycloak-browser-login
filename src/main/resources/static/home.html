@@ -145,7 +145,7 @@
     </div>
 
     <form id="user-actions" class="actions hidden" action="/logout" method="post">
-      <a id="admin-console" class="primary hidden" href="http://localhost:8081/admin/master/console/" target="_blank" rel="noreferrer">Admin Console</a>
+      <a id="admin-console" class="primary hidden" href="/admin.html">Admin Console</a>
       <button class="secondary" type="submit">Logout</button>
     </form>
   </main>
@@ -188,7 +188,7 @@
         username.textContent = body.details.preferredUsername || body.details.principalName || '';
         email.textContent = body.details.email || '';
         roles.textContent = userRoles.length ? userRoles.join(', ') : 'No roles returned';
-        adminConsole.classList.toggle('hidden', !userRoles.includes('app.admin'));
+        adminConsole.classList.toggle('hidden', !userRoles.includes('admin'));
         const displayBody = { ...body };
         delete displayBody.authorities;
         delete displayBody.scopes;

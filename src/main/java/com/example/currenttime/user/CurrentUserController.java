@@ -3,6 +3,8 @@ package com.example.currenttime.user;
 import java.lang.reflect.Array;
 import java.net.URI;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.time.temporal.TemporalAccessor;
 import java.util.Collection;
 import java.util.Comparator;
@@ -13,17 +15,29 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.json.JsonMapper;
 
 @RestController
 @RequestMapping("/api/users")
 public class CurrentUserController {
+
+	private final OAuth2AuthorizedClientService authorizedClientService;
+	private final JsonMapper jsonMapper = new JsonMapper();
+
+	public CurrentUserController(ObjectProvider<OAuth2AuthorizedClientService> authorizedClientService) {
+		this.authorizedClientService = authorizedClientService.getIfAvailable();
+	}
 
 	@GetMapping("/current")
 	public CurrentUserResponse currentUser(Authentication authentication) {
@@ -51,12 +65,13 @@ public class CurrentUserController {
 				.map(GrantedAuthority::getAuthority)
 				.sorted()
 				.toList();
+		Map<String, Object> accessTokenClaims = accessTokenClaims(authentication);
 
 		return new CurrentUserResponse(
 				sanitizeMap(details),
 				authorities,
 				extractScopes(authorities),
-				extractRoles(authorities, claims),
+				extractRoles(authorities, claims, accessTokenClaims),
 				claims,
 				userInfo);
 	}
@@ -85,7 +100,10 @@ public class CurrentUserController {
 				.toList();
 	}
 
-	private List<String> extractRoles(List<String> authorities, Map<String, Object> claims) {
+	private List<String> extractRoles(
+			List<String> authorities,
+			Map<String, Object> claims,
+			Map<String, Object> accessTokenClaims) {
 		Set<String> roles = new LinkedHashSet<>();
 		for (String authority : authorities) {
 			if (authority.startsWith("ROLE_")) {
@@ -95,7 +113,36 @@ public class CurrentUserController {
 
 		addClaimRoles(roles, claims.get("realm_access"));
 		addClaimRoles(roles, claims.get("resource_access"));
+		addClaimRoles(roles, accessTokenClaims.get("realm_access"));
+		addClaimRoles(roles, accessTokenClaims.get("resource_access"));
 		return roles.stream().sorted().toList();
+	}
+
+	@SuppressWarnings("unchecked")
+	private Map<String, Object> accessTokenClaims(Authentication authentication) {
+		if (authorizedClientService == null || !(authentication instanceof OAuth2AuthenticationToken oauth2)) {
+			return Map.of();
+		}
+
+		OAuth2AuthorizedClient authorizedClient = authorizedClientService.loadAuthorizedClient(
+				oauth2.getAuthorizedClientRegistrationId(),
+				oauth2.getName());
+		if (authorizedClient == null || authorizedClient.getAccessToken() == null) {
+			return Map.of();
+		}
+
+		String[] jwtParts = authorizedClient.getAccessToken().getTokenValue().split("\\.");
+		if (jwtParts.length < 2) {
+			return Map.of();
+		}
+
+		try {
+			String payload = new String(Base64.getUrlDecoder().decode(jwtParts[1]), StandardCharsets.UTF_8);
+			return sanitizeMap(jsonMapper.readValue(payload, Map.class));
+		}
+		catch (RuntimeException ex) {
+			return Map.of();
+		}
 	}
 
 	@SuppressWarnings("unchecked")

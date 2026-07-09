@@ -106,14 +106,20 @@ To import LDAP groups too, add an LDAP mapper under the same provider:
 ```bash
 export KEYCLOAK_CLIENT_SECRET=<current-time-api-secret>
 export KEYCLOAK_ADMIN_CLIENT_SECRET=<current-time-admin-secret>
-./mvnw spring-boot:run
+./scripts/dev.sh
 ```
 
 The app includes Spring Boot DevTools for local development:
 
-- Java changes restart the backend automatically after your IDE compiles the changed classes.
-- Static UI changes under `src/main/resources/static` are served without restarting the app.
+- Java changes are compiled by `scripts/dev.sh`; DevTools then restarts the backend automatically.
+- Static UI changes under `src/main/resources/static` are served directly and copied by `scripts/dev.sh`.
 - DevTools starts a LiveReload server; install/enable a LiveReload browser extension if you want the browser tab to refresh automatically after UI changes.
+
+You can still run the app without the watcher:
+
+```bash
+./mvnw spring-boot:run
+```
 
 Open:
 

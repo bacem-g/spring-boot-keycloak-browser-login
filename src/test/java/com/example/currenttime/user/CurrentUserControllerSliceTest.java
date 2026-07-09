@@ -4,12 +4,15 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.blankOrNullString;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
@@ -27,9 +30,16 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -44,6 +54,9 @@ class CurrentUserControllerSliceTest {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@MockitoBean
+	private OAuth2AuthorizedClientService authorizedClientService;
 
 	@Test
 	void currentUserReturnsOidcUserDetailsClaimsAndRoles() throws Exception {
@@ -61,6 +74,25 @@ class CurrentUserControllerSliceTest {
 				.andExpect(jsonPath("$.roles", hasItem("reader")))
 				.andExpect(jsonPath("$.roles", hasItem("scientist")))
 				.andExpect(jsonPath("$.roles", hasItem("user")));
+	}
+
+	@Test
+	void currentUserReturnsClientRolesFromAccessToken() throws Exception {
+		when(authorizedClientService.loadAuthorizedClient("keycloak", "ldap-user-id"))
+				.thenReturn(authorizedClient("""
+						{
+						  "resource_access": {
+						    "current-time-api": {
+						      "roles": ["admin"]
+						    }
+						  }
+						}
+						"""));
+
+		mockMvc.perform(get("/api/users/current")
+						.principal(oidcOAuth2Authentication()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.roles", hasItem("admin")));
 	}
 
 	@Test
@@ -105,6 +137,47 @@ class CurrentUserControllerSliceTest {
 		TestingAuthenticationToken authentication = new TestingAuthenticationToken(user, null, user.getAuthorities());
 		authentication.setAuthenticated(true);
 		return authentication;
+	}
+
+	private Authentication oidcOAuth2Authentication() {
+		Map<String, Object> claims = Map.of(
+				"sub", "ldap-user-id",
+				"preferred_username", "einstein");
+
+		OidcIdToken idToken = new OidcIdToken(
+				"id-token",
+				Instant.now().minusSeconds(60),
+				Instant.now().plusSeconds(600),
+				claims);
+		DefaultOidcUser user = new DefaultOidcUser(List.of(new SimpleGrantedAuthority("OIDC_USER")), idToken);
+		return new OAuth2AuthenticationToken(user, user.getAuthorities(), "keycloak");
+	}
+
+	private OAuth2AuthorizedClient authorizedClient(String accessTokenPayload) {
+		OAuth2AccessToken accessToken = new OAuth2AccessToken(
+				OAuth2AccessToken.TokenType.BEARER,
+				jwt(accessTokenPayload),
+				Instant.now().minusSeconds(60),
+				Instant.now().plusSeconds(600));
+		return new OAuth2AuthorizedClient(clientRegistration(), "ldap-user-id", accessToken);
+	}
+
+	private ClientRegistration clientRegistration() {
+		return ClientRegistration.withRegistrationId("keycloak")
+				.clientId("current-time-api")
+				.authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+				.redirectUri("http://localhost:8080/login/oauth2/code/keycloak")
+				.authorizationUri("http://localhost:8081/realms/current-time/protocol/openid-connect/auth")
+				.tokenUri("http://localhost:8081/realms/current-time/protocol/openid-connect/token")
+				.build();
+	}
+
+	private String jwt(String payload) {
+		Base64.Encoder encoder = Base64.getUrlEncoder().withoutPadding();
+		return encoder.encodeToString("{}".getBytes(StandardCharsets.UTF_8))
+				+ "."
+				+ encoder.encodeToString(payload.getBytes(StandardCharsets.UTF_8))
+				+ ".signature";
 	}
 
 	private Authentication oauth2Authentication() {
