@@ -18,6 +18,8 @@ This project does not expose a username/password token login endpoint. The brows
 docker compose up -d
 ```
 
+The Docker Compose setup stores Keycloak data in a named Docker volume called `keycloak_data`, so realms, clients, users, and role mappings survive container restarts and recreations.
+
 This starts:
 
 | Service | URL / port | Credentials |
@@ -43,6 +45,8 @@ Open `http://localhost:8081`, sign in with `admin` / `admin`, then create:
    - Service accounts: `On`
    - Copy its client secret into `KEYCLOAK_ADMIN_CLIENT_SECRET`
    - In service account roles, assign realm-management role `manage-users`
+
+For production, do not rely on Keycloak's local dev storage. Run Keycloak with a real external database such as PostgreSQL. A Docker volume is fine for local development and tutorials, but production Keycloak should use a managed/persistent database with backups, migrations, monitoring, and a clear recovery plan.
 
 The browser login client is required even though no controller calls it directly. Spring Security reads it from
 `spring.security.oauth2.client.registration.keycloak.*` in `src/main/resources/application.properties`, using
