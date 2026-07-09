@@ -4,8 +4,8 @@ import java.lang.reflect.Array;
 import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.time.temporal.TemporalAccessor;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -33,10 +33,13 @@ import tools.jackson.databind.json.JsonMapper;
 public class CurrentUserController {
 
 	private final OAuth2AuthorizedClientService authorizedClientService;
-	private final JsonMapper jsonMapper = new JsonMapper();
+	private final JsonMapper jsonMapper;
 
-	public CurrentUserController(ObjectProvider<OAuth2AuthorizedClientService> authorizedClientService) {
+	public CurrentUserController(
+			ObjectProvider<OAuth2AuthorizedClientService> authorizedClientService,
+			JsonMapper jsonMapper) {
 		this.authorizedClientService = authorizedClientService.getIfAvailable();
+		this.jsonMapper = jsonMapper;
 	}
 
 	@GetMapping("/current")
@@ -73,7 +76,8 @@ public class CurrentUserController {
 				extractScopes(authorities),
 				extractRoles(authorities, claims, accessTokenClaims),
 				claims,
-				userInfo);
+				userInfo,
+				accessTokenClaims);
 	}
 
 	private void addUserAttributes(Map<String, Object> details, Map<String, Object> attributes) {
@@ -145,7 +149,6 @@ public class CurrentUserController {
 		}
 	}
 
-	@SuppressWarnings("unchecked")
 	private void addClaimRoles(Set<String> roles, Object value) {
 		if (value instanceof Map<?, ?> map) {
 			Object directRoles = map.get("roles");

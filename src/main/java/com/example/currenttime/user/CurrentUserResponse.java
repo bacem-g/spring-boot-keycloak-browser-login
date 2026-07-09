@@ -9,5 +9,6 @@ public record CurrentUserResponse(
 		List<String> scopes,
 		List<String> roles,
 		Map<String, Object> claims,
-		Map<String, Object> userInfo) {
+		Map<String, Object> userInfo,
+		Map<String, Object> accessTokenClaims) {
 }
